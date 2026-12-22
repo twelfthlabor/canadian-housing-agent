@@ -8,7 +8,7 @@ export const STRESS_TEST_FLOOR_PCT = 5.25;
 export const STRESS_TEST_BUFFER_PCT = 2;
 /** Gross debt service ceiling used for the income estimate. */
 export const GDS_LIMIT = 0.39;
-/** Insured mortgages are not available for homes priced above this (2024 federal rules). */
+/** Insured mortgages need a price below this (federal rules since 2024-12-15). */
 export const CMHC_MAX_PRICE = 1_500_000;
 /** Below this the calculator is not useful and the input is most likely a typo. */
 export const MIN_PRICE = 50_000;
@@ -40,12 +40,13 @@ export type MortgageResult = {
   incomeNeeded: number;
 };
 
-/** Minimum down payment rules: 5% to $500k, 10% from $500k to $1m, 20% above $1m. */
+/**
+ * Minimum down payment: 5% of the first $500k plus 10% of the rest, or 20% of the whole price from $1.5m.
+ * https://www.canada.ca/en/financial-consumer-agency/services/mortgages/down-payment.html
+ */
 export function minDownPayment(price: number): number {
-  const first = Math.min(price, 500_000) * 0.05;
-  const second = Math.max(0, Math.min(price, 1_000_000) - 500_000) * 0.1;
-  const third = Math.max(0, price - 1_000_000) * 0.2;
-  return first + second + third;
+  if (price >= CMHC_MAX_PRICE) return price * 0.2;
+  return Math.min(price, 500_000) * 0.05 + Math.max(0, price - 500_000) * 0.1;
 }
 
 /** CMHC premium rate on the loan, by loan-to-value band (insured mortgages only). */
@@ -87,8 +88,8 @@ export function computeMortgage(input: MortgageInput): MortgageResult {
 
   const downPayment = price * (downPct / 100);
   const minDown = minDownPayment(price);
-  if (price > CMHC_MAX_PRICE && downPct < 20) {
-    throw new MortgageError(`CMHC insurance is not available above ${money(CMHC_MAX_PRICE)}, so a ${money(price)} home needs 20% down`);
+  if (price >= CMHC_MAX_PRICE && downPct < 20) {
+    throw new MortgageError(`CMHC insurance is not available from ${money(CMHC_MAX_PRICE)}, so a ${money(price)} home needs 20% down`);
   }
   if (downPayment < minDown) {
     throw new MortgageError(`a ${money(price)} home needs at least ${money(minDown)} down under Canadian rules`);

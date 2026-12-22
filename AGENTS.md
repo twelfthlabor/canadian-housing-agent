@@ -79,7 +79,7 @@ live in README.md, docs/PLAN.md, and docs/DATA.md; don't duplicate them here.
   typicalErrorPct,noiseFloorPct,maxDiscountPct,note?}` is sorted by `discountPct` desc, and rows without a
   usable estimate or below the $100,000 deal floor are excluded from `considered`; `null` for an unknown city.
 - `lib/mortgage.ts` is pure arithmetic with no network or LLM imports, shared by the `mortgage_estimate` tool and the
-  city tray. Canadian rules live there: 5/10/20% minimum down tiers, no insured mortgage above $1.5m, CMHC premium
+  city tray. Canadian rules live there: minimum down of 5% to $500k and 10% above it, 20% of the whole price from $1.5m (not insurable), CMHC premium
   bands below 20% down, semi-annual compounding, the greater of contract +2% and 5.25% for the stress test, and a 39%
   GDS income estimate (property tax 1% of price, heat $150/month). `mortgage_estimate` takes `price`, `householdIncome`,
   or both; `householdIncome` adds `maxAffordablePrice` from `maxPriceForIncome` (bisection over price). Answers quote the
