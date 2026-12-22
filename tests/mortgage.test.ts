@@ -13,11 +13,14 @@ import {
 import { TOOL_IMPLS, TOOL_SPECS } from "../lib/tools";
 
 describe("minDownPayment", () => {
-  it("applies the 5% / 10% / 20% tiers", () => {
+  it("applies 5% to $500k, 10% to $1.5m, and 20% of the whole price from $1.5m", () => {
     expect(minDownPayment(400_000)).toBe(20_000);
     expect(minDownPayment(500_000)).toBe(25_000);
     expect(minDownPayment(800_000)).toBe(55_000);
-    expect(minDownPayment(1_200_000)).toBe(115_000);
+    expect(minDownPayment(1_200_000)).toBe(95_000);
+    expect(minDownPayment(1_499_990)).toBe(124_999);
+    expect(minDownPayment(1_500_000)).toBe(300_000);
+    expect(minDownPayment(2_000_000)).toBe(400_000);
   });
 });
 
@@ -79,7 +82,15 @@ describe("computeMortgage", () => {
     expect(() => computeMortgage({ price: 500_000, downPct: 4, ratePct: 4.5, amortYears: 25 })).toThrow(MortgageError);
   });
 
-  it("rejects insured purchases above the CMHC price cap", () => {
+  it("accepts a legal insured purchase between $1m and $1.5m", () => {
+    const result = computeMortgage({ price: 1_200_000, downPct: 8, ratePct: 4.5, amortYears: 25 });
+    expect(result.minDownPayment).toBe(95_000);
+    expect(result.cmhcPremium).toBe(44_160);
+  });
+
+  it("rejects insured purchases at or above the CMHC price cap", () => {
+    expect(() => computeMortgage({ price: CMHC_MAX_PRICE, downPct: 10, ratePct: 4.5, amortYears: 25 })).toThrow(/CMHC insurance is not available/);
+    expect(computeMortgage({ price: CMHC_MAX_PRICE, downPct: 20, ratePct: 4.5, amortYears: 25 }).insuranceRequired).toBe(false);
     expect(() => computeMortgage({ price: CMHC_MAX_PRICE + 100_000, downPct: 10, ratePct: 4.5, amortYears: 25 })).toThrow(
       /CMHC insurance is not available/,
     );
